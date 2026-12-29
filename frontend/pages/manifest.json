@@ -1,0 +1,306 @@
+{
+  "source": "Canvas IMS Common Cartridge export (test course), Hub pages only",
+  "pages": [
+    {
+      "file": "add-a-tool.html",
+      "title": "Add a Tool",
+      "canvasSlug": "add-a-tool",
+      "published": true,
+      "embed": "/embed/submit?type=tool"
+    },
+    {
+      "file": "add-a-user-note.html",
+      "title": "Add a User Note",
+      "canvasSlug": "add-a-user-note",
+      "published": true,
+      "embed": "/embed/submit?type=note"
+    },
+    {
+      "file": "after-class-user-notes.html",
+      "title": "\"After Class\" User Notes",
+      "canvasSlug": "after-class-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&tag=after-class"
+    },
+    {
+      "file": "agentic-ai.html",
+      "title": "Agentic AI",
+      "canvasSlug": "agentic-ai",
+      "published": true,
+      "embed": "/embed/list?type=tool&tag=agentic-ai"
+    },
+    {
+      "file": "ai-tools.html",
+      "title": "AI Tools",
+      "canvasSlug": "ai-tools",
+      "published": true,
+      "embed": null
+    },
+    {
+      "file": "ai-user-notes.html",
+      "title": "AI User Notes",
+      "canvasSlug": "user-notes",
+      "published": true,
+      "embed": null
+    },
+    {
+      "file": "all-tools-slash-user-notes-database.html",
+      "title": "All Tools/User Notes Database",
+      "canvasSlug": "all-tools-slash-user-notes-database",
+      "published": false,
+      "embed": "/embed/list?type=all"
+    },
+    {
+      "file": "before-class-user-notes.html",
+      "title": "\"Before Class\" User Notes",
+      "canvasSlug": "before-class-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&tag=before-class"
+    },
+    {
+      "file": "class-debate-user-notes.html",
+      "title": "Class Debate User Notes",
+      "canvasSlug": "class-debate-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&tag=debate"
+    },
+    {
+      "file": "class-discussion-user-notes.html",
+      "title": "Class Discussion User Notes",
+      "canvasSlug": "class-discussion-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&tag=discussion"
+    },
+    {
+      "file": "coding-user-notes.html",
+      "title": "Coding User Notes",
+      "canvasSlug": "coding-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&tag=coding"
+    },
+    {
+      "file": "coding.html",
+      "title": "Coding",
+      "canvasSlug": "coding",
+      "published": true,
+      "embed": "/embed/list?type=tool&tag=coding"
+    },
+    {
+      "file": "computer-vision.html",
+      "title": "Computer Vision",
+      "canvasSlug": "computer-vision",
+      "published": true,
+      "embed": "/embed/list?type=tool&tag=computer-vision"
+    },
+    {
+      "file": "content-generation.html",
+      "title": "Content Generation",
+      "canvasSlug": "content-generation",
+      "published": true,
+      "embed": "/embed/list?type=tool&tag=content-generation"
+    },
+    {
+      "file": "course-development-user-notes.html",
+      "title": "Course Development User Notes",
+      "canvasSlug": "course-development-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&tag=course-development"
+    },
+    {
+      "file": "creative-class-user-notes.html",
+      "title": "Creative Class User Notes",
+      "canvasSlug": "creative-class-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&tag=creative"
+    },
+    {
+      "file": "critical-thinking-user-notes.html",
+      "title": "Critical Thinking User Notes",
+      "canvasSlug": "critical-thinking-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&tag=critical-thinking"
+    },
+    {
+      "file": "data-analysis.html",
+      "title": "Data Analysis",
+      "canvasSlug": "data-analysis",
+      "published": true,
+      "embed": "/embed/list?type=tool&tag=data-analysis"
+    },
+    {
+      "file": "discussion-user-notes.html",
+      "title": "Discussion User Notes",
+      "canvasSlug": "discussion-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&tag=discussion"
+    },
+    {
+      "file": "during-class-user-notes.html",
+      "title": "\"During Class\" User Notes",
+      "canvasSlug": "during-class-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&tag=during-class"
+    },
+    {
+      "file": "gen-ai-and-llms.html",
+      "title": "Gen AI & LLMs",
+      "canvasSlug": "gen-ai-and-llms",
+      "published": true,
+      "embed": "/embed/list?type=tool&tag=gen-ai-llms"
+    },
+    {
+      "file": "getting-started.html",
+      "title": "Getting Started",
+      "canvasSlug": "getting-started",
+      "published": true,
+      "embed": null
+    },
+    {
+      "file": "home.html",
+      "title": "Home",
+      "canvasSlug": "holy-family-university-home-page",
+      "published": true,
+      "embed": null
+    },
+    {
+      "file": "lab-user-notes.html",
+      "title": "Lab User Notes",
+      "canvasSlug": "lab-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&tag=lab"
+    },
+    {
+      "file": "lecture-user-notes.html",
+      "title": "Lecture User Notes",
+      "canvasSlug": "lecture-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&tag=lecture"
+    },
+    {
+      "file": "machine-learning.html",
+      "title": "Machine Learning",
+      "canvasSlug": "machine-learning",
+      "published": true,
+      "embed": "/embed/list?type=tool&tag=machine-learning"
+    },
+    {
+      "file": "natural-language-processing.html",
+      "title": "Natural Language Processing",
+      "canvasSlug": "natural-language-processing",
+      "published": true,
+      "embed": "/embed/list?type=tool&tag=nlp"
+    },
+    {
+      "file": "online-class-user-notes.html",
+      "title": "Online Class User Notes",
+      "canvasSlug": "online-class-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&tag=online"
+    },
+    {
+      "file": "productivity-and-workflow.html",
+      "title": "Productivity & Workflow",
+      "canvasSlug": "productivity-and-workflow",
+      "published": true,
+      "embed": "/embed/list?type=tool&tag=productivity-workflow"
+    },
+    {
+      "file": "project-by-purpose-user-notes.html",
+      "title": "Project (By Purpose) User Notes",
+      "canvasSlug": "project-by-purpose-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&tag=project"
+    },
+    {
+      "file": "project-user-notes.html",
+      "title": "Project User Notes",
+      "canvasSlug": "project-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&tag=project"
+    },
+    {
+      "file": "proper-use-of-ai-user-notes.html",
+      "title": "Proper Use of AI User Notes",
+      "canvasSlug": "proper-use-of-ai-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&tag=proper-use"
+    },
+    {
+      "file": "proper-use-of-ai.html",
+      "title": "Proper Use of AI",
+      "canvasSlug": "proper-use-of-ai",
+      "published": true,
+      "embed": null
+    },
+    {
+      "file": "research-user-notes.html",
+      "title": "Research User Notes",
+      "canvasSlug": "research-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&tag=research"
+    },
+    {
+      "file": "research.html",
+      "title": "Research",
+      "canvasSlug": "research",
+      "published": true,
+      "embed": "/embed/list?type=tool&tag=research"
+    },
+    {
+      "file": "school-of-arts-and-sciences-user-notes.html",
+      "title": "School of Arts & Sciences User Notes",
+      "canvasSlug": "school-of-arts-and-sciences-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&school=sas"
+    },
+    {
+      "file": "school-of-business-and-technology-user-notes.html",
+      "title": "School of Business & Technology User Notes",
+      "canvasSlug": "school-of-business-and-technology-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&school=sbt"
+    },
+    {
+      "file": "school-of-education-user-notes.html",
+      "title": "School of Education User Notes",
+      "canvasSlug": "school-of-education-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&school=soe"
+    },
+    {
+      "file": "school-of-nursing-user-notes.html",
+      "title": "School of Nursing User Notes",
+      "canvasSlug": "school-of-nursing-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&school=sonas"
+    },
+    {
+      "file": "search.html",
+      "title": "Search",
+      "canvasSlug": "search",
+      "published": true,
+      "embed": "/embed/list?type=tool&tag=search"
+    },
+    {
+      "file": "start-here-slash-ai-background.html",
+      "title": "Start Here / AI Background",
+      "canvasSlug": "start-here-slash-ai-background",
+      "published": true,
+      "embed": null
+    },
+    {
+      "file": "training.html",
+      "title": "Training",
+      "canvasSlug": "training",
+      "published": true,
+      "embed": "/embed/list?type=tool&tag=training"
+    },
+    {
+      "file": "writing-user-notes.html",
+      "title": "Writing User Notes",
+      "canvasSlug": "writing-user-notes",
+      "published": true,
+      "embed": "/embed/list?type=note&tag=writing"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+/* Approximates the Canvas page frame so the exported pages look right outside Canvas.
+   Not used inside Canvas itself (Canvas supplies its own styles; page styling is all inline). */
+html { background: #ffffff; }
+body {
+  margin: 0;
+  padding: 24px 16px 48px;
+  background: #ffffff;
+  color: #2d3b45;
+  font-family: 'Lato Extended', Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: 16px;
+}
+.canvas-page { max-width: 1100px; margin: 0 auto; }
+.canvas-page img { max-width: 100%; height: auto; }
+.canvas-page iframe { max-width: 100%; }
