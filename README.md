@@ -76,21 +76,23 @@ flowchart LR
 4. Approval rebuilds a public index in S3. **`list`** serves it to every category page in one read, with no emails exposed.
 5. Weekly, n8n uses an **MCP** tool and an **OpenAI** node to summarise the new resources into a **newsletter**. **`export`** gives admins the full dataset as CSV.
 
-More detail: [docs/architecture.md](docs/architecture.md) · [automation/](automation/) · [infrastructure/](infrastructure/)
+More detail: [docs/architecture.md](docs/architecture.md) · [automation/](automation/) · [infrastructure/](infrastructure/) · [Faculty Guide (PDF)](docs/faculty-guide.pdf), the walkthrough delivered to faculty
 
 ## Key decisions
 
 | Decision | Why |
 |---|---|
-| **Replaced EcoMap with my own AWS backend** | I first signed with EcoMap for the backend, but its license cost **$5,000 a year**. The serverless rebuild does the same job (storage, listing, submissions) for pay-per-request pricing, with full control over the data and the UX. In code, the swap is visible: the 35 EcoMap iframes and 2 Google Forms in the Canvas export now point at `/embed/*`. |
+| **Replaced EcoMap with my own AWS backend** | EcoMap was charging Holy Family **$5,000 a year** for the backend. The serverless rebuild does the same job (storage, listing, submissions) for pay-per-request pricing, with full control over the data and the UX. In code, the swap is visible: the 35 EcoMap iframes and 2 Google Forms in the Canvas export now point at `/embed/*`. |
 | **Iframe embedding inside native Canvas pages** | Canvas strips `<script>` and `<style>`, so pages are inline-styled HTML and anything interactive runs in an iframe served by the API. Faculty stay inside Canvas with no separate login, and a `frame-ancestors` CSP lets only the university's Canvas embed the apps. |
 | **Serverless (Lambda + S3)** | An audience of a few hundred faculty and staff doesn't justify an always-on server. With pay-per-request pricing there are no idle servers and nothing to patch, and S3 versioning makes every entry recoverable. |
 | **Pointer webhooks to n8n** | The webhook carries `{bucket, key}`, not the submission. n8n reads S3 with a read-only IAM user, so contributor emails never land in webhook logs. |
 | **Admin review before publishing** | Every entry is credited and reviewed. The public API never returns emails; only the API-key-protected export does. |
 
-## What broke and how I fixed it
+## The biggest challenge: a $5,000-a-year license
 
-<!-- TODO: awaiting 2–3 real stories from the project owner. Not to be invented. -->
+Nothing major broke during the build. The real problem was cost. Holy Family was paying EcoMap **$5,000 a year** for the backend behind the Hub's listings.
+
+So I built a custom backend on AWS instead: S3 for storage, Lambda functions behind API Gateway for submitting, listing and exporting entries, and webhooks into n8n for the automations. The university no longer had to pay EcoMap's license. You can see the swap in this repo: every EcoMap iframe in the original Canvas export now points at the rebuilt `/embed/*` apps.
 
 ## Results
 
