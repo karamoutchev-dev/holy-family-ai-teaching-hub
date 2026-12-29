@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AI Teaching Hub · Review</title>
+<style>
+  :root { --ink:#1a2a3a; --muted:#64748b; --line:#d6e6f5; --navy:#003566; --blue:#0077b6; --ok:#067647; --err:#b42318; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:20px; font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; color:var(--ink); background:#f8fbff; line-height:1.5; }
+  header { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  h1 { font-size:20px; margin:0; }
+  .tabs button, .btn { border:1px solid var(--line); background:#fff; border-radius:8px; padding:7px 12px; font:600 13.5px inherit; cursor:pointer; color:var(--ink); }
+  .tabs button[aria-pressed=true] { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .btn.ok { background:var(--ok); color:#fff; border-color:var(--ok); }
+  .btn.no { color:var(--err); }
+  input[type=password] { padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  .item { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:12px; }
+  .item h2 { font-size:16px; margin:0 0 4px; }
+  dl { display:grid; grid-template-columns:max-content 1fr; gap:2px 12px; font-size:13.5px; margin:8px 0; }
+  dt { color:var(--muted); } dd { margin:0; white-space:pre-line; word-break:break-word; }
+  fieldset { border:1px dashed var(--line); border-radius:8px; margin:10px 0; padding:8px 10px; }
+  legend { font-size:12.5px; color:var(--muted); }
+  fieldset label { display:inline-flex; gap:4px; align-items:center; margin:2px 12px 2px 0; font-size:13.5px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .note { color:var(--muted); font-size:14px; }
+  .flash { padding:10px 12px; border-radius:8px; margin-bottom:12px; background:#ecfdf3; color:var(--ok); }
+  .flash.bad { background:#fef3f2; color:var(--err); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Submission review</h1>
+  <form id="keyform" class="row">
+    <input type="password" id="key" placeholder="Admin API key" aria-label="Admin API key" autocomplete="off">
+    <button class="btn" type="submit">Unlock</button>
+    <button class="btn" type="button" id="export">Export CSV</button>
+  </form>
+</header>
+<div class="tabs row" role="group" aria-label="Status">
+  <button type="button" data-status="pending" aria-pressed="true">Pending</button>
+  <button type="button" data-status="approved" aria-pressed="false">Approved</button>
+  <button type="button" data-status="rejected" aria-pressed="false">Rejected</button>
+</div>
+<div id="flash" role="status"></div>
+<div id="items"><p class="note">Enter the admin API key to load submissions.</p></div>
+
+<script>
+const TAX = /*__TAXONOMY__*/{};
+const base = new URL('../admin/', location.href);
+let key = ''; try { key = sessionStorage.getItem('hubAdminKey') || ''; } catch {}
+let status = new URLSearchParams(location.search).get('status') || 'pending';
+const focusId = new URLSearchParams(location.search).get('id'); // deep link from the n8n admin alert
+
+const $items = document.getElementById('items'), $flash = document.getElementById('flash');
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== false) k === 'class' ? (n.className = v) : n.setAttribute(k, v === true ? '' : v);
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+}
+const api = (path, opts = {}) => fetch(new URL(path, base), { ...opts, headers: { 'x-api-key': key, 'content-type': 'application/json', ...(opts.headers || {}) } });
+function flash(msg, bad) { $flash.replaceChildren(el('div', { class: 'flash' + (bad ? ' bad' : '') }, msg)); }
+
+function item(s) {
+  const tags = s.type === 'tool' ? TAX.toolTags : TAX.noteTags;
+  const fields = s.type === 'tool'
+    ? [['Tool', s.toolName], ['Link', s.url], ['Description', s.description]]
+    : [['Summary', s.shortDescription], ['Full note', s.longDescription || '—'], ['Keywords', s.keywords], ['HFU email', s.hfuEmail]];
+  const dl = el('dl', {}, ...[['Type', s.type], ['From', `${s.name} <${s.email}>`], ['School', TAX.schools[s.school] || s.school], ['Submitted', new Date(s.submittedAt).toLocaleString()], ...fields]
+    .flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v ?? '')]));
+  const box = el('fieldset', {}, el('legend', {}, 'Categories (pick at least one to approve)'),
+    ...Object.entries(tags).map(([v, label]) => el('label', {}, el('input', { type: 'checkbox', value: v, checked: (s.tags || []).includes(v) }), label)));
+  const approve = el('button', { class: 'btn ok', type: 'button' }, s.status === 'approved' ? 'Update categories' : 'Approve');
+  const reject = el('button', { class: 'btn no', type: 'button' }, 'Reject');
+  approve.onclick = () => act(s.id, 'approve', { tags: [...box.querySelectorAll('input:checked')].map((i) => i.value) });
+  reject.onclick = () => act(s.id, 'reject', { reason: prompt('Reason (optional, internal only):') || undefined });
+  const card = el('article', { class: 'item', id: 'item-' + s.id }, el('h2', {}, s.type === 'tool' ? s.toolName : s.shortDescription.slice(0, 90)), dl);
+  if (s.status !== 'rejected') card.append(box);
+  card.append(el('div', { class: 'row' }, s.status !== 'rejected' ? approve : null, s.status !== 'rejected' ? reject : null));
+  return card;
+}
+
+async function load() {
+  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.status === status)));
+  if (!key) return;
+  const res = await api(`submissions?status=${status}`);
+  if (res.status === 403 || res.status === 401) { flash('That API key was not accepted.', true); return; }
+  if (!res.ok) { flash('Could not load submissions.', true); return; }
+  const { items } = await res.json();
+  $items.replaceChildren(...(items.length ? items.map(item) : [el('p', { class: 'note' }, `No ${status} submissions.`)]));
+  if (focusId) document.getElementById('item-' + focusId)?.scrollIntoView({ block: 'start' });
+}
+
+async function act(id, action, body) {
+  const res = await api(`submissions/${encodeURIComponent(id)}/${action}`, { method: 'POST', body: JSON.stringify(body) });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) return flash(out.error || 'Action failed.', true);
+  flash(action === 'approve' ? 'Approved and published to the Hub.' : 'Rejected.');
+  load();
+}
+
+document.getElementById('keyform').onsubmit = (e) => { e.preventDefault(); key = document.getElementById('key').value.trim(); try { sessionStorage.setItem('hubAdminKey', key); } catch {} load(); };
+document.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => { status = b.dataset.status; load(); }));
+document.getElementById('export').onclick = async () => {
+  const res = await api('export?format=csv&status=all');
+  if (!res.ok) return flash('Export failed. Check the API key.', true);
+  const a = el('a', { href: URL.createObjectURL(await res.blob()), download: `ai-teaching-hub-export-${new Date().toISOString().slice(0, 10)}.csv` });
+  document.body.append(a); a.click(); a.remove();
+};
+load();
+</script>
+</body>
+</html>

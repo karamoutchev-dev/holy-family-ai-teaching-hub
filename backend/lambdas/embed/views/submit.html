@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Teaching Hub · Submit</title>
+<style>
+  :root { --ink:#1a2a3a; --muted:#64748b; --line:rgba(180,215,245,.8); --navy:#003566; --blue:#0077b6; --err:#b42318; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:20px; font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; color:var(--ink); background:#fff; line-height:1.5; }
+  h2 { margin:0 0 4px; font-size:22px; font-weight:600; }
+  .lede { margin:0 0 18px; color:var(--muted); font-size:14px; }
+  .req { color:var(--err); }
+  .field { border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:12px; }
+  label { display:block; font-weight:600; font-size:15px; margin-bottom:6px; }
+  .hint { font-size:13px; color:var(--muted); margin:-2px 0 8px; }
+  input, select, textarea { width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font:inherit; background:#fff; }
+  textarea { min-height:110px; resize:vertical; }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--blue); outline-offset:1px; }
+  .field.bad { border-color:var(--err); }
+  .msg { color:var(--err); font-size:13px; margin-top:6px; min-height:0; }
+  .hp { position:absolute; left:-10000px; width:1px; height:1px; overflow:hidden; }
+  button { background:var(--navy); color:#fff; border:0; border-radius:10px; padding:12px 22px; font:600 15px inherit; cursor:pointer; }
+  button:hover { background:var(--blue); } button[disabled] { opacity:.6; cursor:wait; }
+  .done { border:1px solid var(--line); border-radius:14px; padding:26px; background:linear-gradient(145deg,rgba(224,240,255,.5),#fff); }
+  .done h2 { margin-bottom:8px; }
+  .banner { color:var(--err); margin:0 0 12px; font-weight:600; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<script>
+const TAX = /*__TAXONOMY__*/{};
+const type = new URLSearchParams(location.search).get('type') === 'note' ? 'note' : 'tool';
+
+// Same questions, in the same order, as the forms described in the Hub's Faculty Guide.
+const FORMS = {
+  tool: {
+    title: 'AI Teaching Hub - Add a Tool Note',
+    lede: 'Name, HFU Email, school, and short description',
+    fields: [
+      { name: 'email', label: 'Email', type: 'email', required: true },
+      { name: 'name', label: 'Your Name', required: true },
+      { name: 'school', label: 'School', type: 'school', required: true },
+      { name: 'toolName', label: 'Name of Tool', required: true },
+      { name: 'description', label: 'Short description of the tool, best applications, and limitations', type: 'textarea', required: true },
+      { name: 'url', label: 'Link to tool', type: 'url', required: true, placeholder: 'https://' },
+    ],
+  },
+  note: {
+    title: 'AI Teaching Hub - Add an AI User Note',
+    lede: 'Post here a short note about how AI was used before, during, and/or after the class session',
+    fields: [
+      { name: 'email', label: 'Email', type: 'email', required: true },
+      { name: 'name', label: 'Name', required: true },
+      { name: 'hfuEmail', label: 'HFU Email', type: 'email', required: true, placeholder: 'you@holyfamily.edu' },
+      { name: 'school', label: 'School', type: 'school', required: true },
+      { name: 'shortDescription', label: 'Short description of how AI was used and the result', type: 'textarea', required: true },
+      { name: 'longDescription', label: 'Longer description', type: 'textarea', hint: 'How the tool was used, the steps you took, positive and negative results, and your conclusions.' },
+      { name: 'keywords', label: 'Search terms or keywords', required: true, hint: 'Words colleagues might use to find your note.' },
+    ],
+  },
+};
+
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== false) k === 'class' ? (n.className = v) : n.setAttribute(k, v === true ? '' : v);
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+}
+
+function control(f) {
+  const id = 'f-' + f.name;
+  if (f.type === 'school') {
+    return el('select', { id, name: f.name, required: f.required },
+      el('option', { value: '' }, 'Choose'),
+      ...Object.entries(TAX.schools).map(([v, label]) => el('option', { value: v }, label)));
+  }
+  if (f.type === 'textarea') return el('textarea', { id, name: f.name, required: f.required, maxlength: f.name === 'longDescription' ? 10000 : 2000 });
+  return el('input', { id, name: f.name, type: f.type ?? 'text', required: f.required, placeholder: f.placeholder, autocomplete: f.name === 'email' ? 'email' : f.name === 'name' ? 'name' : 'off' });
+}
+
+const spec = FORMS[type];
+const form = el('form', { novalidate: true },
+  el('h2', {}, spec.title), el('p', { class: 'lede' }, spec.lede), el('p', { class: 'lede' }, el('span', { class: 'req' }, '*'), ' Indicates required question'),
+  el('p', { class: 'banner', role: 'alert', hidden: true }));
+for (const f of spec.fields) {
+  form.append(el('div', { class: 'field', 'data-field': f.name },
+    el('label', { for: 'f-' + f.name }, f.label, f.required ? el('span', { class: 'req' }, ' *') : null),
+    f.hint ? el('p', { class: 'hint' }, f.hint) : null, control(f), el('div', { class: 'msg', 'aria-live': 'polite' })));
+}
+// Honeypot: hidden from people and screen readers, irresistible to form-filling bots.
+form.append(el('div', { class: 'hp', 'aria-hidden': 'true' }, el('label', {}, 'Website', el('input', { name: 'website', tabindex: '-1', autocomplete: 'off' }))));
+form.append(el('button', { type: 'submit' }, 'Submit'));
+document.getElementById('app').append(form);
+
+form.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const btn = form.querySelector('button'), banner = form.querySelector('.banner');
+  form.querySelectorAll('.field').forEach((f) => { f.classList.remove('bad'); f.querySelector('.msg').textContent = ''; });
+  banner.hidden = true;
+  const data = { type, ...Object.fromEntries(new FormData(form)) };
+  btn.disabled = true; btn.textContent = 'Submitting…';
+  try {
+    const res = await fetch(new URL('../submissions', location.href), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+    const out = await res.json().catch(() => ({}));
+    if (res.status === 422 && out.fields) {
+      for (const [k, msg] of Object.entries(out.fields)) {
+        const box = form.querySelector(`[data-field="${k}"]`);
+        if (box) { box.classList.add('bad'); box.querySelector('.msg').textContent = msg; }
+      }
+      form.querySelector('.bad input, .bad select, .bad textarea')?.focus();
+      throw new Error('Please fix the highlighted fields.');
+    }
+    if (!res.ok) throw new Error('Something went wrong. Please try again in a moment.');
+    const what = type === 'tool' ? 'tool' : 'note';
+    const where = type === 'tool' ? 'the appropriate categories on the AI Tools page' : 'the AI User Notes collection';
+    document.getElementById('app').replaceChildren(el('div', { class: 'done', role: 'status' },
+      el('h2', {}, 'Thank you, your ' + what + ' was submitted.'),
+      el('p', {}, `It will be reviewed and then added to ${where} by an administrator. You'll be credited as the contributor. There may be a short delay before it appears live in the Hub.`)));
+  } catch (err) {
+    banner.textContent = err.message; banner.hidden = false;
+    btn.disabled = false; btn.textContent = 'Submit';
+  }
+});
+</script>
+</body>
+</html>
