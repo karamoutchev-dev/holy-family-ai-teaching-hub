@@ -18,7 +18,10 @@
   <img src="docs/screenshots/canvas-home.png" alt="AI Teaching Hub home page inside Canvas" width="640">
 </p>
 
-<!-- TODO: replace with a short demo GIF (browse a category → submit a tool → admin approves → it appears live) -->
+<p align="center">
+  <img src="docs/screenshots/demo.gif" alt="Demo: browse the Research category, submit a tool, approve it as admin, and it appears live" width="720">
+  <br><sub>Browse a category → submit a tool → an admin approves it → it's live. Recorded on the local build with fictional data.</sub>
+</p>
 
 > **About this repository.** The production system is confidential under the client contract, so this is a **clean-room rebuild** for portfolio purposes. The Canvas pages are the real ones, exported from the Hub's Canvas test course. The backend, infrastructure and automation docs were rewritten from scratch to the same architecture, and it all runs locally on fictional sample data. Client name and branding are used with permission as a case study.
 
@@ -116,7 +119,7 @@ npm start
 | http://localhost:3000/pages/add-a-tool.html | Submit a tool (any `@example.edu` email works locally) |
 | http://localhost:3000/embed/admin | Approve it (API key: `local-dev-key`), then find it on its category page |
 
-The dev server runs the real Lambda handlers behind an API Gateway-shaped router, uses a local folder instead of S3 (seeded from [`sample-data/`](sample-data/), all fictional), and prints webhook payloads to the console instead of calling n8n.
+The dev server runs the real Lambda handlers behind an API Gateway-shaped router, uses a local folder instead of S3 (seeded from [`sample-data/`](sample-data/), all fictional), and prints webhook payloads to the console instead of calling n8n. Category listings are cached for 60 seconds, so if a newly approved entry doesn't show up on a page you just viewed, reload after a minute.
 
 ```bash
 npm test       # 25 tests, Node's built-in runner, no dependencies
