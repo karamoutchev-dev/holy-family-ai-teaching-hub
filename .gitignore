@@ -1,0 +1,25 @@
+# Raw exports from Canvas/AWS. Never commit; reviewed and sanitized copies go in /frontend, /backend, etc.
+_intake/
+_tools/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+credentials*
+.aws/
+
+# Dependencies / build
+node_modules/
+.aws-sam/
+__pycache__/
+*.zip
+dist/
+.local-data/
+
+# OS / editor
+.DS_Store
+.vscode/
