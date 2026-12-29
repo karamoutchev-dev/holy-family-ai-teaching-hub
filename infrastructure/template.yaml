@@ -1,0 +1,232 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  AI Teaching Hub backend (clean-room portfolio rebuild). API Gateway + Lambda + S3.
+  Canvas pages embed /embed/* in iframes; n8n is notified by signed webhooks.
+
+Parameters:
+  StageName:
+    Type: String
+    Default: prod
+  CanvasOrigin:
+    Type: String
+    Description: Canvas domain allowed to frame the embeds, e.g. https://yourschool.instructure.com
+  InstitutionEmailDomain:
+    Type: String
+    Default: holyfamily.edu
+  N8nWebhookUrl:
+    Type: String
+    Default: ''
+    Description: n8n Webhook node production URL (leave empty to disable)
+  WebhookSecretName:
+    Type: String
+    Default: ai-teaching-hub/webhook-secret
+    Description: Secrets Manager secret holding the HMAC key shared with n8n
+
+Conditions:
+  HasWebhook: !Not [!Equals [!Ref N8nWebhookUrl, '']]
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures: [arm64]
+    MemorySize: 256
+    Timeout: 10
+    CodeUri: ../backend
+    Tracing: Active
+    Environment:
+      Variables:
+        SUBMISSIONS_BUCKET: !Ref SubmissionsBucket
+        NODE_OPTIONS: --enable-source-maps
+
+Resources:
+  # ---------- Storage ----------
+  SubmissionsBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      VersioningConfiguration: { Status: Enabled }   # every submission edit is recoverable
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-old-versions
+            Status: Enabled
+            NoncurrentVersionExpiration: { NoncurrentDays: 90 }
+
+  SubmissionsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref SubmissionsBucket
+      PolicyDocument:
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt SubmissionsBucket.Arn
+              - !Sub '${SubmissionsBucket.Arn}/*'
+            Condition: { Bool: { 'aws:SecureTransport': 'false' } }
+
+  # ---------- API ----------
+  HubApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: !Ref StageName
+      TracingEnabled: true
+      MethodSettings:
+        - ResourcePath: '/*'
+          HttpMethod: '*'
+          ThrottlingBurstLimit: 50
+          ThrottlingRateLimit: 20
+      Auth:
+        ApiKeyRequired: false
+        UsagePlan:
+          CreateUsagePlan: PER_API
+          UsagePlanName: ai-teaching-hub-admin
+          Throttle: { BurstLimit: 10, RateLimit: 5 }
+
+  # ---------- Functions (least-privilege IAM per function) ----------
+  EmbedFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: lambdas/embed/index.handler
+      Description: Serves the iframe apps (list, submit, admin) to Canvas
+      Environment:
+        Variables:
+          FRAME_ANCESTORS: !Sub "'self' ${CanvasOrigin}"
+      Events:
+        Embed:
+          Type: Api
+          Properties: { RestApiId: !Ref HubApi, Path: '/embed/{page}', Method: GET }
+
+  SubmitFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: lambdas/submit/index.handler
+      Description: Validates a submission, writes it to S3 as pending, notifies n8n
+      Environment:
+        Variables:
+          INSTITUTION_EMAIL_DOMAIN: !Ref InstitutionEmailDomain
+          N8N_WEBHOOK_URL: !Ref N8nWebhookUrl
+          WEBHOOK_SECRET: !If [HasWebhook, !Sub '{{resolve:secretsmanager:${WebhookSecretName}}}', '']
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: s3:PutObject
+              Resource: !Sub '${SubmissionsBucket.Arn}/submissions/pending/*'
+      Events:
+        Submit:
+          Type: Api
+          Properties: { RestApiId: !Ref HubApi, Path: /submissions, Method: POST }
+
+  ListFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: lambdas/list/index.handler
+      Description: Returns approved entries from the public index (no emails)
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub '${SubmissionsBucket.Arn}/index/public.json'
+      Events:
+        List:
+          Type: Api
+          Properties: { RestApiId: !Ref HubApi, Path: /entries, Method: GET }
+
+  ReviewFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: lambdas/review/index.handler
+      Description: Admin approve / reject; maintains the public index
+      Environment:
+        Variables:
+          N8N_WEBHOOK_URL: !Ref N8nWebhookUrl
+          WEBHOOK_SECRET: !If [HasWebhook, !Sub '{{resolve:secretsmanager:${WebhookSecretName}}}', '']
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+              Resource:
+                - !Sub '${SubmissionsBucket.Arn}/submissions/*'
+                - !Sub '${SubmissionsBucket.Arn}/index/*'
+            - Effect: Allow
+              Action: s3:ListBucket
+              Resource: !GetAtt SubmissionsBucket.Arn
+              Condition: { StringLike: { 's3:prefix': ['submissions/*'] } }
+      Events:
+        ListByStatus:
+          Type: Api
+          Properties: { RestApiId: !Ref HubApi, Path: /admin/submissions, Method: GET, Auth: { ApiKeyRequired: true } }
+        Act:
+          Type: Api
+          Properties: { RestApiId: !Ref HubApi, Path: '/admin/submissions/{id}/{action}', Method: POST, Auth: { ApiKeyRequired: true } }
+
+  ExportFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: lambdas/export/index.handler
+      Description: CSV / JSON export of all submissions for strategic planning
+      Timeout: 30
+      MemorySize: 512
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub '${SubmissionsBucket.Arn}/submissions/*'
+            - Effect: Allow
+              Action: s3:ListBucket
+              Resource: !GetAtt SubmissionsBucket.Arn
+              Condition: { StringLike: { 's3:prefix': ['submissions/*'] } }
+      Events:
+        Export:
+          Type: Api
+          Properties: { RestApiId: !Ref HubApi, Path: /admin/export, Method: GET, Auth: { ApiKeyRequired: true } }
+
+  # ---------- n8n read access ----------
+  # n8n receives only {bucket, key} in the webhook and fetches the object itself.
+  N8nReaderUser:
+    Type: AWS::IAM::User
+    Properties:
+      Policies:
+        - PolicyName: read-submissions
+          PolicyDocument:
+            Statement:
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub '${SubmissionsBucket.Arn}/submissions/*'
+
+  # ---------- Logs ----------
+  EmbedLogs:   { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub '/aws/lambda/${EmbedFunction}', RetentionInDays: 30 } }
+  SubmitLogs:  { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub '/aws/lambda/${SubmitFunction}', RetentionInDays: 30 } }
+  ListLogs:    { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub '/aws/lambda/${ListFunction}', RetentionInDays: 30 } }
+  ReviewLogs:  { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub '/aws/lambda/${ReviewFunction}', RetentionInDays: 30 } }
+  ExportLogs:  { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub '/aws/lambda/${ExportFunction}', RetentionInDays: 30 } }
+
+Outputs:
+  ApiBaseUrl:
+    Description: Use as --api for `npm run build:canvas`
+    Value: !Sub 'https://${HubApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}'
+  ListEmbedUrl:
+    Value: !Sub 'https://${HubApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}/embed/list?type=tool'
+  AdminUrl:
+    Value: !Sub 'https://${HubApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}/embed/admin'
+  AdminApiKeyId:
+    Description: Retrieve the value with `aws apigateway get-api-key --api-key <id> --include-value`
+    Value: !Ref HubApiApiKey
+  SubmissionsBucketName:
+    Value: !Ref SubmissionsBucket
+  N8nReaderUserName:
+    Description: Create an access key for this user and store it as an n8n AWS credential
+    Value: !Ref N8nReaderUser
